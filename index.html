@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Quimper–Rennes — défilement GPS — V1</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#02030a">
+<title>Quimper–Rennes — test encadrés PK et vitesse</title>
 <style>
 :root{--bg:#02030a;--ui:#9aa6bd;--ui-dim:#5b6578;--amber:#e0a43a;--panel:#0a0d18;--line:#252c40}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ui);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ui);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none}
 #view{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;overflow:hidden}
 #strip{position:absolute;left:0;top:0;will-change:transform;transform-origin:0 0}
 #strip img{display:block;width:100%;height:auto}
@@ -15,9 +19,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ui);font:15px/1.
 #cursor::before,#cursor::after{content:"";position:absolute;top:-7px;border:6px solid transparent}
 #cursor::before{left:0;border-left-color:var(--amber)}
 #cursor::after{right:0;border-right-color:var(--amber)}
-#hud{position:fixed;left:0;right:0;top:0;z-index:6;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top,0px));background:linear-gradient(#02030aee,#02030a00);pointer-events:none;font-variant-numeric:tabular-nums}
-#hud b{font-size:26px;font-weight:600;color:#c3cbdc;letter-spacing:.02em}
-#hud small{display:block;font-size:11px;color:var(--ui-dim);text-transform:uppercase;letter-spacing:.1em}
+#hud{position:fixed;left:0;right:0;top:0;z-index:6;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top,0px));background:none;pointer-events:none;font-variant-numeric:tabular-nums}
+.pill{display:flex;align-items:baseline;gap:7px;padding:5px 14px 6px;border-radius:999px;background:#0a0d18eb;border:1px solid var(--line);box-shadow:0 2px 8px #0008}
+#hud b{font-size:22px;line-height:1.1;font-weight:600;color:#c3cbdc;letter-spacing:.02em}
+#hud small{font-size:11px;color:var(--ui-dim);text-transform:uppercase;letter-spacing:.1em}
+#rt{display:flex;align-items:center;gap:10px}
+#st{padding:5px 10px;border-radius:999px;background:#0a0d18eb;border:1px solid var(--line);color:var(--ui)}
 #st{display:flex;align-items:center;gap:6px;font-size:13px}
 #dot{width:11px;height:11px;border-radius:50%;background:#555}
 #dot.ok{background:#3f9d5b}#dot.dr{background:var(--amber)}#dot.off{background:#a24040}
@@ -29,7 +36,7 @@ button{min-height:48px}
 #pause.on{background:#3a2a0a;color:var(--amber);border-color:var(--amber)}
 #gear{width:56px;font-size:22px;padding:0}
 .zb{width:56px;font-size:26px;padding:0;font-weight:600}
-#recal{position:fixed;right:12px;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);z-index:8;display:none;padding:6px 11px;min-height:0;font-size:13px;border-radius:999px;background:#3a2a0a;color:var(--amber);border-color:var(--amber)}
+#recal{position:fixed;right:12px;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px);z-index:8;display:none;padding:6px 11px;min-height:0;font-size:13px;border-radius:999px;background:#3a2a0a;color:var(--amber);border-color:var(--amber)}
 #recal.on{display:block}
 #zl{align-self:center;min-width:44px;text-align:center;color:var(--ui-dim);font-size:13px;pointer-events:none}
 #bar .g{display:flex;gap:10px;align-items:center}
@@ -53,9 +60,11 @@ input[type=range]{padding:0;width:100%}
 <div id="cursor"></div>
 <button id="recal" type="button">Recalage dans 3 s</button>
 <div id="hud">
-  <div><small>PK</small><b id="pk">—</b></div>
-  <div style="text-align:center"><small>km/h</small><b id="spd">—</b></div>
-  <div id="st"><span id="dot"></span><span id="stt">Arrêt</span></div>
+  <div class="pill" id="pkp"><small>PK</small><b id="pk">—</b></div>
+  <div id="rt">
+    <div class="pill" id="spp"><b id="spd">—</b><small>km/h</small></div>
+    <div id="st"><span id="dot"></span><span id="stt">Arrêt</span></div>
+  </div>
 </div>
 <div id="bar">
   <button id="gear" aria-label="Réglages">⚙</button>
@@ -112,6 +121,8 @@ input[type=range]{padding:0;width:100%}
   </div>
   <p style="font-size:12px;color:var(--ui-dim)">Faites un trajet en passager avec l'export : la trace permet d'affiner les coordonnées de calage.</p>
 
+  <button id="fs" type="button">Plein écran</button>
+  <p id="fsNote" style="font-size:12px;color:var(--ui-dim)">Sur iPhone, Safari ne propose pas le plein écran : touchez Partager puis « Sur l’écran d’accueil », et ouvrez l’application depuis cette icône.</p>
   <button id="go" class="big" style="margin-top:6px;min-height:56px">Démarrer</button>
  </div>
 </div>
@@ -420,8 +431,18 @@ function up(e){
 }
 addEventListener("pointerup",up); addEventListener("pointercancel",up);
 
+function goFull(){
+  try{
+    const el=document.documentElement;
+    if(document.fullscreenElement||document.webkitFullscreenElement) return;
+    const rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(rq){ const p=rq.call(el,{navigationUI:"hide"}); if(p&&p.catch) p.catch(()=>{}); }
+  }catch(e){}
+}
+$("fs").onclick=()=>{ goFull(); };
 $("go").onclick=async()=>{
   $("sheet").hidden=true;
+  goFull();
   if(!started){
     started=true;
     try{ if(navigator.wakeLock){ window._wl=await navigator.wakeLock.request("screen"); } }catch(e){}
